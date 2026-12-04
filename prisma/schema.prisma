@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String            @id @default(cuid())
+  name         String
+  email        String            @unique
+  passwordHash String
+  createdAt    DateTime          @default(now())
+
+  skills       UserSkill[]
+  problems     PracticeProblem[]
+  submissions  Submission[]
+}
+
+model Subject {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  name        String
+  description String
+  isActive    Boolean           @default(true)
+
+  topics      Topic[]
+  problems    PracticeProblem[]
+}
+
+model Topic {
+  id        String     @id @default(cuid())
+  subjectId String
+  name      String
+  order     Int
+
+  subject   Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subTopics SubTopic[]
+
+  @@unique([subjectId, name])
+  @@index([subjectId, order])
+}
+
+model SubTopic {
+  id                 String       @id @default(cuid())
+  topicId            String
+  name               String
+  order              Int
+
+  topic              Topic        @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  userSkills         UserSkill[]
+  suggestedIn        Submission[] @relation("SuggestedSubTopic")
+
+  @@unique([topicId, name])
+  @@index([topicId, order])
+}
+
+model UserSkill {
+  id         String   @id @default(cuid())
+  userId     String
+  subTopicId String
+  learnedAt  DateTime @default(now())
+  source     String   @default("checklist") // "checklist" | "suggested"
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subTopic   SubTopic @relation(fields: [subTopicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, subTopicId])
+  @@index([userId])
+}
+
+model PracticeProblem {
+  id                  String       @id @default(cuid())
+  userId              String
+  subjectId           String
+  dateKey             String
+  title               String
+  prompt              String
+  difficulty          String
+  targetSubTopicsJson String
+  createdAt           DateTime     @default(now())
+
+  user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject             Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  submissions         Submission[]
+
+  @@index([userId, subjectId, dateKey])
+}
+
+model Submission {
+  id                  String          @id @default(cuid())
+  problemId           String
+  userId              String
+  code                String
+  fileName            String
+  totalScore          Int
+  correctnessScore    Int
+  efficiencyScore     Int
+  readabilityScore    Int
+  edgeCaseScore       Int
+  revisionNotes       String
+  suggestedSubTopicId String?
+  suggestedSummary    String?
+  createdAt           DateTime        @default(now())
+
+  problem             PracticeProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  suggestedSubTopic   SubTopic?       @relation("SuggestedSubTopic", fields: [suggestedSubTopicId], references: [id], onDelete: SetNull)
+
+  @@index([problemId])
+  @@index([userId, createdAt])
+}

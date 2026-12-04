@@ -23,7 +23,33 @@ function getGeminiClient(): GoogleGenAI {
   return new GoogleGenAI({ apiKey });
 }
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const PRIMARY_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-4-hydrogen";
+const FALLBACK_MODELS = [
+  PRIMARY_MODEL,
+  "gemini-4-argon",
+  "gemini-4-neon",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+].filter((m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx);
+
+async function callModelWithFallback(
+  ai: GoogleGenAI,
+  request: Omit<Parameters<GoogleGenAI["models"]["generateContent"]>[0], "model">
+) {
+  let lastError: unknown = null;
+  for (const model of FALLBACK_MODELS) {
+    try {
+      return await ai.models.generateContent({
+        model,
+        ...request,
+      });
+    } catch (err) {
+      lastError = err;
+      console.warn(`Gemini model "${model}" failed:`, err);
+    }
+  }
+  throw lastError ?? new Error("All Gemini models failed.");
+}
 
 export interface GeneratedProblem {
   title: string;
@@ -47,6 +73,8 @@ export interface UnlearnedSubTopicOption {
   id: string;
   name: string;
   topicName: string;
+  summary?: string | null;
+  bestPractices?: string | null;
 }
 
 function clampScore(value: number, max = 25): number {
@@ -59,11 +87,12 @@ export async function generatePracticeProblem(params: {
   learnedSubTopics: string[];
   difficulty?: "Easy" | "Medium" | "Hard";
   previousTitles?: string[];
+  knowledgeContext?: string;
 }): Promise<GeneratedProblem> {
   const ai = getGeminiClient();
   const targetList =
     params.learnedSubTopics.length > 0
-      ? params.learnedSubTopics.join(", ")
+      ? params.learnedSubTopics.slice(0, 40).join(", ")
       : "basic syntax and variables";
 
   const avoidClause =
@@ -73,19 +102,23 @@ export async function generatePracticeProblem(params: {
 
   const difficultyHint = params.difficulty
     ? `Target difficulty: ${params.difficulty}.`
-    : "Choose an appropriate difficulty (Easy, Medium, or Hard) based on the concepts.";
+    : "Choose an appropriate difficulty (Easy, Medium, or Hard) based strictly on the student's learned skills.";
 
-  const response = await ai.models.generateContent({
-    model: DEFAULT_MODEL,
+  const kbClause = params.knowledgeContext?.trim()
+    ? `Authoritative Python 3.12 Knowledge Base Context (ground your task, rules, and edge cases in these exact concepts):\n${params.knowledgeContext.trim()}`
+    : "";
+
+  const response = await callModelWithFallback(ai, {
     contents: [
-      `You are a coding mentor creating a focused daily practical coding problem for ${params.subjectName}.`,
-      `The student has learned these concepts: ${targetList}.`,
+      `You are a friendly ${params.subjectName} coding mentor creating one daily practical problem (Python 3.12 baseline).`,
+      `SKILLS THE STUDENT POSSESSES (ONLY use concepts from this list): ${targetList}.`,
       difficultyHint,
       avoidClause,
-      "Create one self-contained, practical coding problem that exercises 1 to 3 of the student's learned concepts.",
-      "Follow the GeeksforGeeks Python Tutorial practice-problem style, written in simple, friendly human language so any learner can understand it immediately.",
-      "Avoid dense type-annotation signatures, raw markdown backticks, and unnecessary jargon.",
-      "Format the prompt cleanly with these plain-text sections:\nProblem Statement:\n<2-3 simple sentences in everyday human language describing what is given and what the program should do>\n\nExamples:\nExample 1:\nInput: <simple input>\nOutput: <simple output>\nExplanation: <1 short plain-English sentence explaining why>\n\nExample 2:\nInput: <second input, such as an edge case>\nOutput: <second output>\nExplanation: <1 short plain-English sentence explaining why>\n\nRules / Constraints:\n- <simple rule 1>\n- <simple rule 2>",
+      kbClause,
+      "STRICT SKILL RULE: Design a problem that can be solved 100% using ONLY the skills in the student's list above. Do NOT require or expect any concept outside their list (for example, do not ask for classes/OOP, file I/O, regex, decorators, or async unless those exact skills are listed above).",
+      "For targetSubTopics, pick 1 to 3 exact sub-topic names copied from the student's skill list above that the problem actively exercises.",
+      "LANGUAGE & FORMAT RULE: Write the entire prompt in simple, generic, everyday natural language that anyone can understand—never write code-style function type signatures (like `def foo(x: str) -> dict[str, int]`) and never use markdown backticks.",
+      "Format the prompt cleanly with these plain-text sections:\nProblem Statement:\n<2-3 simple sentences in everyday natural language describing a relatable task, what information is given, and what the program should produce>\n\nExamples:\nExample 1:\nInput: <simple input>\nOutput: <simple output>\nExplanation: <1 short plain-English sentence explaining why>\n\nExample 2:\nInput: <second input, such as an edge case>\nOutput: <second output>\nExplanation: <1 short plain-English sentence explaining why>\n\nRules / Constraints:\n- <simple rule 1>\n- <simple rule 2>",
     ]
       .filter(Boolean)
       .join("\n"),
@@ -123,13 +156,33 @@ export async function generatePracticeProblem(params: {
       ? parsed.difficulty
       : "Medium";
 
+  const learnedLowerMap = new Map(
+    params.learnedSubTopics.map((s) => [s.toLowerCase(), s])
+  );
+  const rawTargets = Array.isArray(parsed.targetSubTopics)
+    ? parsed.targetSubTopics.map((item) => String(item).trim())
+    : [];
+  const validTargets = rawTargets
+    .map((t) => {
+      const exact = learnedLowerMap.get(t.toLowerCase());
+      if (exact) return exact;
+      const fuzzy = params.learnedSubTopics.find(
+        (ls) =>
+          ls.toLowerCase().includes(t.toLowerCase()) ||
+          t.toLowerCase().includes(ls.toLowerCase())
+      );
+      return fuzzy ?? null;
+    })
+    .filter((v): v is string => Boolean(v));
+
   return {
     title: parsed.title?.trim() || `${params.subjectName} Daily Challenge`,
     prompt: parsed.prompt?.trim() || "Write a clean solution for the assigned task.",
     difficulty,
-    targetSubTopics: Array.isArray(parsed.targetSubTopics)
-      ? parsed.targetSubTopics.map((item) => String(item))
-      : params.learnedSubTopics.slice(0, 3),
+    targetSubTopics:
+      validTargets.length > 0
+        ? Array.from(new Set(validTargets)).slice(0, 3)
+        : params.learnedSubTopics.slice(0, 3),
   };
 }
 
@@ -141,22 +194,31 @@ export async function evaluateSubmission(params: {
   code: string;
   fileName: string;
   unlearnedSubTopics: UnlearnedSubTopicOption[];
+  knowledgeContext?: string;
 }): Promise<EvaluationResult> {
   const ai = getGeminiClient();
 
   const unlearnedList =
     params.unlearnedSubTopics.length > 0
       ? params.unlearnedSubTopics
-          .map((s) => `- id: "${s.id}", topic: "${s.topicName}", subTopic: "${s.name}"`)
+          .slice(0, 30)
+          .map(
+            (s) =>
+              `- id: "${s.id}", topic: "${s.topicName}", subTopic: "${s.name}"${s.summary ? ` (${s.summary})` : ""}`
+          )
           .join("\n")
       : "None (the student has completed all listed sub-topics).";
 
-  const response = await ai.models.generateContent({
-    model: DEFAULT_MODEL,
+  const kbClause = params.knowledgeContext?.trim()
+    ? `Curriculum Reference (Python 3.12 Knowledge Base):\n${params.knowledgeContext.trim()}`
+    : "";
+
+  const response = await callModelWithFallback(ai, {
     contents: [
       `You are an expert ${params.subjectName} code reviewer evaluating a student's submission.`,
       `Problem Title: ${params.problemTitle}`,
       `Target Concepts: ${params.targetSubTopics.join(", ") || "General"}`,
+      kbClause,
       `Problem Prompt:\n${params.problemPrompt}`,
       `Submitted File (${params.fileName}):\n\`\`\`\n${params.code}\n\`\`\``,
       "Score the submission on four metrics, each from 0 to 25:",
@@ -226,10 +288,46 @@ export async function evaluateSubmission(params: {
     edgeCaseScore,
     totalScore,
     revisionNotes:
-      parsed.revisionNotes?.trim() || "No revision notes were generated.",
+      parsed.revisionNotes?.trim() ||
+      "Nice effort! Try reviewing edge cases and variable naming to make your solution even cleaner.",
     suggestedSubTopicId,
     suggestedSummary: suggestedSubTopicId
       ? parsed.suggestedSummary?.trim() || null
       : null,
   };
+}
+
+export async function askAiMentor(params: {
+  question: string;
+  learnedSubTopics: string[];
+  subjectName: string;
+  knowledgeContext?: string;
+}): Promise<string> {
+  const ai = getGeminiClient();
+  const learnedList =
+    params.learnedSubTopics.length > 0
+      ? params.learnedSubTopics.slice(0, 20).join(", ")
+      : "basic syntax and variables";
+
+  const kbClause = params.knowledgeContext?.trim()
+    ? `Authoritative Python 3.12 Knowledge Base Reference:\n${params.knowledgeContext.trim()}`
+    : "";
+
+  const response = await callModelWithFallback(ai, {
+    contents: [
+      `You are PraticalMate's friendly ${params.subjectName} coding mentor (Python 3.12 baseline).`,
+      `The student has already learned: ${learnedList}.`,
+      kbClause,
+      `Student's question: ${params.question}`,
+      "Answer clearly in simple, friendly human language grounded in the Knowledge Base reference above. Use short paragraphs, a tiny easy-to-follow Python example if helpful, mention any common pitfall to watch out for, and keep the tone encouraging and practical.",
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+  });
+
+  const text = response.text?.trim();
+  if (!text) {
+    throw new Error("Gemini returned an empty response for the mentor question.");
+  }
+  return text;
 }

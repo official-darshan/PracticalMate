@@ -36,9 +36,15 @@ function scaleToRubric(raw: {
   };
 }
 
+interface KBSubTopicDetail extends UnlearnedSubTopicOption {
+  code?: string | null;
+  exampleCode?: string | null;
+  commonMistakes?: string | null;
+}
+
 function deterministicEvaluate(
   code: string,
-  unlearnedSubTopics: UnlearnedSubTopicOption[]
+  unlearnedSubTopics: KBSubTopicDetail[]
 ) {
   const trimmed = code.trim();
   const lines = trimmed.split(/\r?\n/).filter((l) => l.trim().length > 0);
@@ -96,7 +102,13 @@ function deterministicEvaluate(
 
   const suggested = unlearnedSubTopics[0] ?? null;
   const suggestedSummary = suggested
-    ? `Learning "${suggested.name}" (${suggested.topicName}) will help you write cleaner, more expressive Python for problems like this.`
+    ? [
+        suggested.summary,
+        suggested.bestPractices ? `Best Practice: ${suggested.bestPractices}` : null,
+      ]
+        .filter(Boolean)
+        .join(" ") ||
+      `Learning "${suggested.name}" (${suggested.topicName}) will help you write cleaner, more expressive Python.`
     : null;
 
   return {
@@ -211,12 +223,17 @@ export async function POST(req: NextRequest) {
     ]);
 
     const learnedSet = new Set(userSkills.map((s) => s.subTopicId));
-    const unlearnedSubTopics: UnlearnedSubTopicOption[] = allSubTopics
+    const unlearnedSubTopics: KBSubTopicDetail[] = allSubTopics
       .filter((st) => !learnedSet.has(st.id))
       .map((st) => ({
         id: st.id,
+        code: st.code,
         name: st.name,
         topicName: st.topic.name,
+        summary: st.summary,
+        bestPractices: st.bestPractices,
+        exampleCode: st.exampleCode,
+        commonMistakes: st.commonMistakes,
       }));
 
     let targetSubTopics: string[] = [];
@@ -226,6 +243,27 @@ export async function POST(req: NextRequest) {
     } catch {
       targetSubTopics = [];
     }
+
+    const targetLower = targetSubTopics.map((t) => t.toLowerCase());
+    const relevantKb = allSubTopics
+      .filter((st) =>
+        targetLower.some(
+          (t) => st.name.toLowerCase().includes(t) || t.includes(st.name.toLowerCase())
+        )
+      )
+      .slice(0, 4);
+    const knowledgeContext = relevantKb
+      .map((st) =>
+        [
+          `[${st.code ?? ""} ${st.name}]`,
+          st.summary ? `Summary: ${st.summary}` : null,
+          st.commonMistakes ? `Common Mistakes: ${st.commonMistakes}` : null,
+          st.bestPractices ? `Best Practices: ${st.bestPractices}` : null,
+        ]
+          .filter(Boolean)
+          .join("\n")
+      )
+      .join("\n\n");
 
     let isDemoMode = false;
     let evaluation: {
@@ -249,25 +287,31 @@ export async function POST(req: NextRequest) {
           code,
           fileName,
           unlearnedSubTopics,
+          knowledgeContext,
         });
         const scaled = scaleToRubric(raw);
 
         // Ensure we suggest one unlearned sub-topic if any remain
-        const fallbackSuggested =
+        const fallbackSuggestedId =
           raw.suggestedSubTopicId ?? unlearnedSubTopics[0]?.id ?? null;
+        const matchedSuggested = unlearnedSubTopics.find(
+          (s) => s.id === fallbackSuggestedId
+        );
         const fallbackSummary =
           raw.suggestedSummary ??
-          (fallbackSuggested
-            ? `Explore this next topic to expand your ${problem.subject.name} toolkit.`
-            : null);
+          (matchedSuggested?.summary ||
+            (fallbackSuggestedId
+              ? `Explore this next topic to expand your ${problem.subject.name} toolkit.`
+              : null));
 
         evaluation = {
           ...scaled,
           revisionNotes: raw.revisionNotes,
-          suggestedSubTopicId: fallbackSuggested,
+          suggestedSubTopicId: fallbackSuggestedId,
           suggestedSummary: fallbackSummary,
         };
-      } catch {
+      } catch (geminiErr) {
+        console.error("Gemini evaluation failed, falling back:", geminiErr);
         evaluation = deterministicEvaluate(code, unlearnedSubTopics);
         isDemoMode = true;
       }
@@ -315,6 +359,10 @@ export async function POST(req: NextRequest) {
         suggestedSubTopicName: saved.suggestedSubTopic?.name ?? null,
         suggestedTopicName: saved.suggestedSubTopic?.topic.name ?? null,
         suggestedSummary: saved.suggestedSummary,
+        suggestedExampleCode: saved.suggestedSubTopic?.exampleCode ?? null,
+        suggestedCommonMistakes: saved.suggestedSubTopic?.commonMistakes ?? null,
+        suggestedBestPractices: saved.suggestedSubTopic?.bestPractices ?? null,
+        suggestedDifficulty: saved.suggestedSubTopic?.difficulty ?? null,
         alreadyLearned: false,
         createdAt: saved.createdAt.toISOString(),
       },

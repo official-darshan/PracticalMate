@@ -25,6 +25,10 @@ export interface SubmissionEvaluation {
   suggestedSubTopicName: string | null;
   suggestedTopicName: string | null;
   suggestedSummary: string | null;
+  suggestedExampleCode?: string | null;
+  suggestedCommonMistakes?: string | null;
+  suggestedBestPractices?: string | null;
+  suggestedDifficulty?: string | null;
   alreadyLearned?: boolean;
   createdAt: string;
 }
@@ -114,30 +118,30 @@ export default function EvaluationPanel({
   return (
     <div className="space-y-5">
       {/* Score Overview Card */}
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl dark:shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-white/10">
           <div>
             <div className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-cyan-400" />
-              <h3 className="text-lg font-semibold text-white">
-                AI 4-Metric Evaluation
+              <Award className="h-5 w-5 text-indigo-600 dark:text-cyan-400" />
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                Code Review &amp; Score
               </h3>
               {isDemoMode && (
-                <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-xs font-medium text-amber-300">
-                  Demo Mode
+                <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
+                  Offline Review
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-slate-400">
-              Evaluated <span className="font-mono text-slate-300">{submission.fileName}</span>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Evaluated <span className="font-mono text-slate-700 dark:text-slate-300">{submission.fileName}</span>
             </p>
           </div>
 
-          <div className="flex items-baseline gap-1.5 rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-indigo-500/20 via-violet-500/20 to-cyan-500/20 px-4 py-2.5">
-            <span className="bg-gradient-to-r from-indigo-300 via-violet-200 to-cyan-300 bg-clip-text text-3xl font-bold text-transparent">
+          <div className="flex items-baseline gap-1.5 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-violet-50 to-cyan-50 px-4 py-2.5 dark:border-cyan-400/25 dark:from-indigo-500/20 dark:via-violet-500/20 dark:to-cyan-500/20">
+            <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 bg-clip-text text-3xl font-bold text-transparent dark:from-indigo-300 dark:via-violet-200 dark:to-cyan-300">
               {submission.totalScore}
             </span>
-            <span className="text-sm font-medium text-slate-400">/ 10</span>
+            <span className="text-sm font-medium text-slate-500 dark:text-slate-400">/ 10</span>
           </div>
         </div>
 
@@ -148,15 +152,15 @@ export default function EvaluationPanel({
             return (
               <div
                 key={m.label}
-                className="rounded-xl border border-white/10 bg-slate-950/50 p-3.5"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-slate-950/50"
               >
                 <div className="mb-2 flex items-center justify-between text-sm">
-                  <span className="font-medium text-slate-200">{m.label}</span>
-                  <span className="font-mono text-xs font-semibold text-slate-300">
+                  <span className="font-medium text-slate-800 dark:text-slate-200">{m.label}</span>
+                  <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {m.score} / {m.max}
                   </span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
                   <div
                     className={`h-full rounded-full bg-gradient-to-r ${m.gradient} transition-all duration-500`}
                     style={{ width: `${pct}%` }}
@@ -169,16 +173,16 @@ export default function EvaluationPanel({
       </div>
 
       {/* Revision Notes */}
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl">
         <div className="mb-3 flex items-center gap-2">
-          <BookOpen className="h-5 w-5 text-violet-400" />
-          <h4 className="text-base font-semibold text-white">
-            Simple Revision Notes
+          <BookOpen className="h-5 w-5 text-violet-600 dark:text-violet-400" />
+          <h4 className="text-base font-semibold text-slate-900 dark:text-white">
+            Helpful Takeaways
           </h4>
         </div>
-        <div className="space-y-2 text-sm leading-relaxed text-slate-300">
+        <div className="space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {noteLines.map((line, idx) => (
-            <p key={idx} className="rounded-lg bg-slate-950/40 px-3.5 py-2.5 border border-white/5">
+            <p key={idx} className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-white/5 dark:bg-slate-950/40">
               {line.replace(/^[-*]\s*/, "")}
             </p>
           ))}
@@ -187,26 +191,36 @@ export default function EvaluationPanel({
 
       {/* Suggested Next Topic */}
       {submission.suggestedSubTopicId && submission.suggestedSubTopicName && (
-        <div className="rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-indigo-500/10 via-violet-500/10 to-cyan-500/10 p-6 backdrop-blur-xl">
+        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-violet-50 to-cyan-50 p-6 shadow-sm dark:border-indigo-400/25 dark:from-indigo-500/10 dark:via-violet-500/10 dark:to-cyan-500/10 dark:backdrop-blur-xl">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-300">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-cyan-300">
                 <Lightbulb className="h-4 w-4" />
-                Suggested Next Topic
+                Up Next for You
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {submission.suggestedTopicName && (
-                  <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-xs text-slate-300">
+                  <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
                     {submission.suggestedTopicName}
                   </span>
                 )}
-                <span className="text-lg font-semibold text-white">
+                <span className="text-lg font-semibold text-slate-900 dark:text-white">
                   {submission.suggestedSubTopicName}
                 </span>
               </div>
               {submission.suggestedSummary && (
-                <p className="text-sm text-slate-300">
+                <p className="text-sm text-slate-600 dark:text-slate-300">
                   {submission.suggestedSummary}
+                </p>
+              )}
+              {submission.suggestedExampleCode && (
+                <pre className="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-slate-900 p-2.5 font-mono text-xs text-slate-100 dark:border-white/10 dark:bg-slate-950">
+                  {submission.suggestedExampleCode}
+                </pre>
+              )}
+              {submission.suggestedCommonMistakes && (
+                <p className="text-xs text-rose-700 dark:text-rose-300">
+                  <strong>Common pitfall:</strong> {submission.suggestedCommonMistakes}
                 </p>
               )}
             </div>
@@ -217,8 +231,8 @@ export default function EvaluationPanel({
               disabled={learning || learned}
               className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
                 learned
-                  ? "border border-emerald-400/30 bg-emerald-500/20 text-emerald-200 cursor-default"
-                  : "bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 text-white shadow-lg shadow-indigo-500/25 hover:brightness-110 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                  ? "border border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/20 dark:text-emerald-200 cursor-default"
+                  : "bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 text-white shadow-lg shadow-indigo-500/25 hover:brightness-110 active:scale-[0.99] disabled:opacity-60 cursor-pointer"
               }`}
             >
               {learning ? (
@@ -229,18 +243,18 @@ export default function EvaluationPanel({
               ) : learned ? (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
-                  Added to Your Skills
+                  Added to Your Toolkit
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  I&apos;ve Learned This Topic
+                  Mark as Learned
                 </>
               )}
             </button>
           </div>
           {learnError && (
-            <p className="mt-3 text-xs text-rose-300">{learnError}</p>
+            <p className="mt-3 text-xs text-rose-600 dark:text-rose-300">{learnError}</p>
           )}
         </div>
       )}

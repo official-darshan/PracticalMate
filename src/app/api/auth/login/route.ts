@@ -30,6 +30,8 @@ export async function POST(request: Request) {
         name: true,
         email: true,
         passwordHash: true,
+        profileCompleted: true,
+        skillsCompleted: true,
       },
     });
 
@@ -52,6 +54,8 @@ export async function POST(request: Request) {
       id: userRecord.id,
       name: userRecord.name,
       email: userRecord.email,
+      profileCompleted: userRecord.profileCompleted,
+      skillsCompleted: userRecord.skillsCompleted,
     };
 
     await createSession(user);

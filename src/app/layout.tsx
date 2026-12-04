@@ -7,33 +7,30 @@ import { getCurrentUser } from "@/lib/auth";
 export const metadata: Metadata = {
   title: "PraticalMate — Daily Coding Practice & Skill Mastery",
   description:
-    "Track your programming skills, practice daily AI-tailored coding challenges, and earn your shareable Skill Card.",
+    "Track your Python skills, solve one thoughtful coding challenge a day, and build your verified Skill Card.",
 };
 
-async function NavbarWithUser() {
+async function NavbarLoader() {
   const user = await getCurrentUser();
   return <Navbar initialUser={user} />;
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased dark">
-      <body className="aurora-bg relative min-h-full flex flex-col text-slate-100 selection:bg-indigo-500/30 selection:text-indigo-100">
-        {/* Ambient decorative glow orbs */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 overflow-hidden z-0"
-        >
-          <div className="absolute -top-40 -left-32 h-96 w-96 rounded-full bg-indigo-600/15 blur-3xl" />
-          <div className="absolute top-1/4 -right-32 h-96 w-96 rounded-full bg-violet-600/15 blur-3xl" />
-          <div className="absolute -bottom-40 left-1/3 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl" />
-        </div>
-
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className="h-full antialiased"
+      suppressHydrationWarning
+    >
+      <body className="relative min-h-full flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 selection:bg-indigo-500/20 selection:text-indigo-900 dark:selection:bg-indigo-500/30 dark:selection:text-indigo-100 transition-colors duration-200">
         <Suspense fallback={<Navbar initialUser={null} />}>
-          <NavbarWithUser />
+          <NavbarLoader />
         </Suspense>
 
-        <main className="relative z-10 flex-1 w-full">{children}</main>
+        <main className="relative z-10 flex-1 w-full overflow-x-hidden pb-24 md:pb-8">
+          {children}
+        </main>
       </body>
     </html>
   );

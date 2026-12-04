@@ -156,25 +156,89 @@ function getTodayDateKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function buildKnowledgeContext(
+  skills: Array<{
+    source: string;
+    subTopic: {
+      code: string | null;
+      name: string;
+      summary: string | null;
+      bestPractices: string | null;
+      commonMistakes: string | null;
+      difficulty: string;
+      topic: { name: string };
+    };
+  }>
+): string {
+  const sorted = [...skills].sort((a, b) => {
+    if (a.source === "suggested" && b.source !== "suggested") return -1;
+    if (a.source !== "suggested" && b.source === "suggested") return 1;
+    return 0;
+  });
+
+  return sorted
+    .slice(0, 6)
+    .map((s) => {
+      const st = s.subTopic;
+      const parts = [
+        `[${st.code ?? ""} ${st.name}] (${st.topic.name} · ${st.difficulty})`,
+        st.summary ? `Summary: ${st.summary}` : null,
+        st.bestPractices ? `Best Practice: ${st.bestPractices}` : null,
+        st.commonMistakes ? `Watch Out: ${st.commonMistakes}` : null,
+      ].filter(Boolean);
+      return parts.join("\n");
+    })
+    .join("\n\n");
+}
+
 function buildFallbackProblem(
   learnedSubTopics: string[],
   previousTitles: string[]
 ) {
-  const learnedSet = new Set(learnedSubTopics.map((s) => s.toLowerCase()));
+  const learnedLower = learnedSubTopics.map((s) => s.toLowerCase());
   const usedTitles = new Set(previousTitles);
 
+  const hasKeyword = (kw: string) =>
+    learnedLower.some((s) => s.includes(kw.toLowerCase()));
+
   const scored = FALLBACK_PROBLEMS.map((tpl) => {
-    const overlap = tpl.keywords.filter((k) =>
-      learnedSet.has(k.toLowerCase())
-    ).length;
+    const overlap = tpl.keywords.filter((k) => hasKeyword(k)).length;
     const isRepeat = usedTitles.has(tpl.title) ? -100 : 0;
     return { tpl, score: overlap + isRepeat };
   }).sort((a, b) => b.score - a.score);
 
-  const chosen = scored[0]?.tpl ?? FALLBACK_PROBLEMS[0];
-  const matchedTargets = chosen.targetSubTopics.filter((t) =>
-    learnedSet.has(t.toLowerCase())
-  );
+  const best = scored[0];
+  if (!best || best.score <= 0) {
+    const activeSkills =
+      learnedSubTopics.length > 0
+        ? learnedSubTopics.slice(0, 3)
+        : ["Built-in Data Types", "if, elif, else Statements"];
+    return {
+      title: "Personal Input Inspector",
+      difficulty: "Easy" as const,
+      targetSubTopics: activeSkills,
+      prompt: `Problem Statement:
+Imagine you are building a small helper that checks a single user value stored in a variable and decides how to process it using only the concepts you have practiced (${activeSkills.join(", ")}). Write a short Python script or function that inspects the value, converts or handles it safely based on its type, and prints a clear friendly result.
+
+Examples:
+Example 1:
+Input: "42"
+Output: Whole number detected: 42
+Explanation: Text that looks like a number is safely converted and described clearly.
+
+Example 2:
+Input: None
+Output: No value provided yet
+Explanation: Empty or None values are caught cleanly using conditional checks.
+
+Rules / Constraints:
+- Use only the Python concepts in your active skill list (${activeSkills.join(", ")}).
+- Test at least two different types of input values.`,
+    };
+  }
+
+  const chosen = best.tpl;
+  const matchedTargets = chosen.targetSubTopics.filter((t) => hasKeyword(t));
 
   return {
     title: chosen.title,
@@ -222,7 +286,8 @@ async function createDailyProblem(
   subjectId: string,
   subjectName: string,
   dateKey: string,
-  learnedSubTopics: string[]
+  learnedSubTopics: string[],
+  knowledgeContext: string
 ) {
   const previous = await prisma.practiceProblem.findMany({
     where: { userId, subjectId },
@@ -246,8 +311,10 @@ async function createDailyProblem(
         subjectName,
         learnedSubTopics,
         previousTitles,
+        knowledgeContext,
       });
-    } catch {
+    } catch (geminiError) {
+      console.error("Gemini problem generation failed, falling back:", geminiError);
       generated = buildFallbackProblem(learnedSubTopics, previousTitles);
       isDemoMode = true;
     }
@@ -323,7 +390,44 @@ export async function GET() {
       },
     });
 
+    const learnedNames = userSkills.map((s) => s.subTopic.name);
+    const learnedLowerSet = new Set(learnedNames.map((n) => n.toLowerCase()));
+    const fallbackTitleSet = new Set(FALLBACK_PROBLEMS.map((f) => f.title));
+    const legacyFallbackTitles = new Set([
+      "Smart Slug & Title Formatter",
+      "Log Frequency & Anomaly Aggregator",
+      "Configurable Pipeline Filter",
+      "Safe Config Line Parser",
+      "Rate-Limited Token Bucket",
+      "Streak & Plateau Analyzer",
+    ]);
+
+    let existingProblemHasStaleTargets = false;
     if (existingProblem) {
+      let existingTargets: string[] = [];
+      try {
+        const parsed = JSON.parse(existingProblem.targetSubTopicsJson);
+        if (Array.isArray(parsed)) existingTargets = parsed.map(String);
+      } catch {
+        existingTargets = [];
+      }
+      const noOverlapWithUserSkills =
+        existingTargets.length === 0 ||
+        !existingTargets.some((t) => learnedLowerSet.has(t.toLowerCase()));
+      const isOldFallbackWhileGeminiReady =
+        isGeminiConfigured() &&
+        (fallbackTitleSet.has(existingProblem.title) ||
+          legacyFallbackTitles.has(existingProblem.title));
+
+      if (
+        existingProblem.submissions.length === 0 &&
+        (noOverlapWithUserSkills || isOldFallbackWhileGeminiReady)
+      ) {
+        existingProblemHasStaleTargets = true;
+      }
+    }
+
+    if (existingProblem && !existingProblemHasStaleTargets) {
       const latest = existingProblem.submissions[0] ?? null;
       const learnedIdSet = new Set(userSkills.map((s) => s.subTopicId));
 
@@ -349,6 +453,14 @@ export async function GET() {
               suggestedTopicName:
                 latest.suggestedSubTopic?.topic.name ?? null,
               suggestedSummary: latest.suggestedSummary,
+              suggestedExampleCode:
+                latest.suggestedSubTopic?.exampleCode ?? null,
+              suggestedCommonMistakes:
+                latest.suggestedSubTopic?.commonMistakes ?? null,
+              suggestedBestPractices:
+                latest.suggestedSubTopic?.bestPractices ?? null,
+              suggestedDifficulty:
+                latest.suggestedSubTopic?.difficulty ?? null,
               alreadyLearned: latest.suggestedSubTopicId
                 ? learnedIdSet.has(latest.suggestedSubTopicId)
                 : false,
@@ -358,13 +470,18 @@ export async function GET() {
       });
     }
 
-    const learnedNames = userSkills.map((s) => s.subTopic.name);
+    if (existingProblemHasStaleTargets && existingProblem) {
+      await prisma.practiceProblem.delete({ where: { id: existingProblem.id } });
+    }
+
+    const knowledgeContext = buildKnowledgeContext(userSkills);
     const { problem, isDemoMode } = await createDailyProblem(
       user.id,
       python.id,
       python.name,
       dateKey,
-      learnedNames
+      learnedNames,
+      knowledgeContext
     );
 
     return NextResponse.json({
@@ -406,7 +523,7 @@ export async function POST() {
         subTopic: { topic: { subjectId: python.id } },
       },
       include: {
-        subTopic: true,
+        subTopic: { include: { topic: true } },
       },
     });
 
@@ -422,12 +539,14 @@ export async function POST() {
 
     const dateKey = getTodayDateKey();
     const learnedNames = userSkills.map((s) => s.subTopic.name);
+    const knowledgeContext = buildKnowledgeContext(userSkills);
     const { problem, isDemoMode } = await createDailyProblem(
       user.id,
       python.id,
       python.name,
       dateKey,
-      learnedNames
+      learnedNames,
+      knowledgeContext
     );
 
     return NextResponse.json({

@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 
 const SESSION_COOKIE_NAME = "praticalmate_session";
@@ -10,6 +10,12 @@ export interface SessionUser {
   id: string;
   email: string;
   name: string;
+  avatarUrl: string | null;
+  profileCompleted: boolean;
+  skillsCompleted: boolean;
+  hasSeenWelcome: boolean;
+  theme: string;
+  language: string;
 }
 
 function getAuthSecret(): Uint8Array {
@@ -29,7 +35,9 @@ export async function verifyPassword(
   return bcrypt.compare(password, passwordHash);
 }
 
-export async function createSession(user: SessionUser): Promise<string> {
+export async function createSession(
+  user: Pick<SessionUser, "id" | "email" | "name">
+): Promise<string> {
   const token = await new SignJWT({
     sub: user.id,
     email: user.email,
@@ -40,12 +48,18 @@ export async function createSession(user: SessionUser): Promise<string> {
     .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
     .sign(getAuthSecret());
 
+  const headerStore = await headers();
+  const proto = headerStore.get("x-forwarded-proto");
+  const origin =
+    headerStore.get("origin") || headerStore.get("referer") || "";
+  const isHttps = proto === "https" || origin.startsWith("https://");
+
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
 
@@ -64,7 +78,17 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, name: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        avatarUrl: true,
+        profileCompleted: true,
+        skillsCompleted: true,
+        hasSeenWelcome: true,
+        theme: true,
+        language: true,
+      },
     });
 
     return user;

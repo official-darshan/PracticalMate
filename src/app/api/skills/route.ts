@@ -20,12 +20,23 @@ export async function GET() {
               id: true,
               name: true,
               order: true,
+              summary: true,
+              learningObjectives: true,
+              prerequisites: true,
               subTopics: {
                 orderBy: { order: "asc" },
                 select: {
                   id: true,
+                  code: true,
                   name: true,
                   order: true,
+                  summary: true,
+                  exampleCode: true,
+                  commonMistakes: true,
+                  bestPractices: true,
+                  difficulty: true,
+                  estimatedTime: true,
+                  prerequisites: true,
                 },
               },
             },
@@ -127,12 +138,23 @@ export async function POST(request: Request) {
             });
           }
         }
+
+        await tx.user.update({
+          where: { id: user.id },
+          data: { skillsCompleted: true },
+        });
       });
 
-      const updatedSkills = await prisma.userSkill.findMany({
-        where: { userId: user.id },
-        select: { subTopicId: true },
-      });
+      const [, updatedSkills] = await Promise.all([
+        prisma.user.update({
+          where: { id: user.id },
+          data: { skillsCompleted: true },
+        }),
+        prisma.userSkill.findMany({
+          where: { userId: user.id },
+          select: { subTopicId: true },
+        }),
+      ]);
 
       return NextResponse.json(
         { checkedSubTopicIds: updatedSkills.map((s) => s.subTopicId) },
@@ -185,10 +207,16 @@ export async function POST(request: Request) {
         });
       }
 
-      const updatedSkills = await prisma.userSkill.findMany({
-        where: { userId: user.id },
-        select: { subTopicId: true },
-      });
+      const [, updatedSkills] = await Promise.all([
+        prisma.user.update({
+          where: { id: user.id },
+          data: { skillsCompleted: true },
+        }),
+        prisma.userSkill.findMany({
+          where: { userId: user.id },
+          select: { subTopicId: true },
+        }),
+      ]);
 
       return NextResponse.json(
         { checkedSubTopicIds: updatedSkills.map((s) => s.subTopicId) },

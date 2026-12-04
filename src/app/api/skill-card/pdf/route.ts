@@ -118,6 +118,11 @@ function roundOneDecimal(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+function deriveVerificationId(userId: string): string {
+  const cleaned = userId.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  return `PM-${cleaned.slice(-8).padStart(8, "0")}`;
+}
+
 function formatDate(date: Date): string {
   return date.toLocaleDateString("en-US", {
     year: "numeric",
@@ -293,6 +298,10 @@ export async function GET() {
 
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const fontSignature = await pdfDoc.embedFont(
+    StandardFonts.TimesRomanBoldItalic
+  );
+  const verificationId = deriveVerificationId(user.id);
 
   let page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   drawPageFrame(page);
@@ -308,7 +317,9 @@ export async function GET() {
     color: COLORS.cyan,
   });
 
-  const subjectBadgeText = sanitizePdfText(`SUBJECT: ${subjectName.toUpperCase()}`);
+  const subjectBadgeText = sanitizePdfText(
+    `SUBJECT / COURSE: ${subjectName.toUpperCase()}`
+  );
   const subjectBadgeWidth = fontBold.widthOfTextAtSize(subjectBadgeText, 10) + 20;
   page.drawRectangle({
     x: PAGE_WIDTH - MARGIN_X - subjectBadgeWidth,
@@ -328,10 +339,10 @@ export async function GET() {
   });
 
   cursorY -= 24;
-  page.drawText("Verified Skill Card Certificate", {
+  page.drawText("PraticalMate Verified Skill Card", {
     x: MARGIN_X,
     y: cursorY,
-    size: 24,
+    size: 23,
     font: fontBold,
     color: COLORS.white,
   });
@@ -471,7 +482,7 @@ export async function GET() {
   // Mastered Topics & Sub-topics
   cursorY -= 20;
   page.drawText(
-    sanitizePdfText(`VERIFIED ${subjectName.toUpperCase()} SKILLS BY TOPIC`),
+    sanitizePdfText(`TOPICS MASTERED - ${subjectName.toUpperCase()}`),
     {
       x: MARGIN_X,
       y: cursorY,
@@ -578,6 +589,88 @@ export async function GET() {
       cursorY -= 8;
     }
   }
+
+  // Official PraticalMate Digital Signature Block
+  const signatureBlockHeight = 76;
+  if (cursorY - signatureBlockHeight < BOTTOM_MARGIN + 10) {
+    startContinuationPage();
+  }
+
+  const sigBoxY = Math.max(BOTTOM_MARGIN + 6, cursorY - signatureBlockHeight);
+  page.drawRectangle({
+    x: MARGIN_X,
+    y: sigBoxY,
+    width: CONTENT_WIDTH,
+    height: 66,
+    color: COLORS.panel,
+    borderColor: COLORS.panelBorder,
+    borderWidth: 1,
+  });
+
+  // Left: Stylized Signature Script & Mark
+  page.drawText("PraticalMate", {
+    x: MARGIN_X + 18,
+    y: sigBoxY + 34,
+    size: 20,
+    font: fontSignature,
+    color: COLORS.cyan,
+  });
+
+  // Signature underline flourish
+  page.drawLine({
+    start: { x: MARGIN_X + 18, y: sigBoxY + 28 },
+    end: { x: MARGIN_X + 195, y: sigBoxY + 28 },
+    thickness: 1.25,
+    color: COLORS.indigo,
+  });
+
+  page.drawText("Official PraticalMate Digital Signature", {
+    x: MARGIN_X + 18,
+    y: sigBoxY + 13,
+    size: 8.5,
+    font: fontBold,
+    color: COLORS.white,
+  });
+
+  // Right: Verification ID & Dates
+  const verifText = `Verification ID: ${verificationId}`;
+  page.drawText(verifText, {
+    x:
+      PAGE_WIDTH -
+      MARGIN_X -
+      18 -
+      fontBold.widthOfTextAtSize(verifText, 9.5),
+    y: sigBoxY + 40,
+    size: 9.5,
+    font: fontBold,
+    color: COLORS.emerald,
+  });
+
+  const sigDateLine = `Issued: ${formatDate(issuedDate)}  |  Updated: ${formatDate(lastUpdatedDate)}`;
+  page.drawText(sigDateLine, {
+    x:
+      PAGE_WIDTH -
+      MARGIN_X -
+      18 -
+      fontRegular.widthOfTextAtSize(sigDateLine, 8.5),
+    y: sigBoxY + 24,
+    size: 8.5,
+    font: fontRegular,
+    color: COLORS.muted,
+  });
+
+  const sigSubLine = "Verified Practical Coding & AI Evaluation Credential";
+  page.drawText(sigSubLine, {
+    x:
+      PAGE_WIDTH -
+      MARGIN_X -
+      18 -
+      fontRegular.widthOfTextAtSize(sigSubLine, 8),
+    y: sigBoxY + 11,
+    size: 8,
+    font: fontRegular,
+    color: COLORS.dim,
+  });
 
   // Footers across all pages
   const pages = pdfDoc.getPages();

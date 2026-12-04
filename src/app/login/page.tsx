@@ -6,6 +6,9 @@ import { getCurrentUser } from "@/lib/auth";
 async function LoginContent() {
   const user = await getCurrentUser();
   if (user) {
+    if (!user.profileCompleted || !user.skillsCompleted) {
+      redirect("/onboarding");
+    }
     redirect("/");
   }
 

@@ -8,15 +8,29 @@ datasource db {
 }
 
 model User {
-  id           String            @id @default(cuid())
-  name         String
-  email        String            @unique
-  passwordHash String
-  createdAt    DateTime          @default(now())
+  id               String            @id @default(cuid())
+  name             String
+  email            String            @unique
+  passwordHash     String
+  avatarUrl        String?
+  gender           String?
+  phone            String?
+  accountType      String?
+  country          String?
+  state            String?
+  city             String?
+  address          String?
+  companyName      String?
+  profileCompleted Boolean           @default(false)
+  skillsCompleted  Boolean           @default(false)
+  hasSeenWelcome   Boolean           @default(false)
+  theme            String            @default("light")
+  language         String            @default("en")
+  createdAt        DateTime          @default(now())
 
-  skills       UserSkill[]
-  problems     PracticeProblem[]
-  submissions  Submission[]
+  skills           UserSkill[]
+  problems         PracticeProblem[]
+  submissions      Submission[]
 }
 
 model Subject {
@@ -31,10 +45,13 @@ model Subject {
 }
 
 model Topic {
-  id        String     @id @default(cuid())
-  subjectId String
-  name      String
-  order     Int
+  id                 String     @id @default(cuid())
+  subjectId          String
+  name               String
+  order              Int
+  summary            String?
+  learningObjectives String?
+  prerequisites      String?
 
   subject   Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   subTopics SubTopic[]
@@ -44,14 +61,22 @@ model Topic {
 }
 
 model SubTopic {
-  id                 String       @id @default(cuid())
-  topicId            String
-  name               String
-  order              Int
+  id             String       @id @default(cuid())
+  topicId        String
+  code           String?
+  name           String
+  order          Int
+  summary        String?
+  exampleCode    String?
+  commonMistakes String?
+  bestPractices  String?
+  difficulty     String       @default("Easy")
+  estimatedTime  String?
+  prerequisites  String?
 
-  topic              Topic        @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  userSkills         UserSkill[]
-  suggestedIn        Submission[] @relation("SuggestedSubTopic")
+  topic       Topic        @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  userSkills  UserSkill[]
+  suggestedIn Submission[] @relation("SuggestedSubTopic")
 
   @@unique([topicId, name])
   @@index([topicId, order])

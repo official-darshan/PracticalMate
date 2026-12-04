@@ -20,12 +20,23 @@ async function SkillsContent() {
             id: true,
             name: true,
             order: true,
+            summary: true,
+            learningObjectives: true,
+            prerequisites: true,
             subTopics: {
               orderBy: { order: "asc" },
               select: {
                 id: true,
+                code: true,
                 name: true,
                 order: true,
+                summary: true,
+                exampleCode: true,
+                commonMistakes: true,
+                bestPractices: true,
+                difficulty: true,
+                estimatedTime: true,
+                prerequisites: true,
               },
             },
           },
@@ -42,6 +53,18 @@ async function SkillsContent() {
       select: { subTopicId: true },
     });
     checkedSubTopicIds = userSkills.map((s) => s.subTopicId);
+
+    // If user hasn't completed skills setup yet, default all sub-topics to selected
+    if (!user.skillsCompleted && checkedSubTopicIds.length === 0) {
+      checkedSubTopicIds = subjects.flatMap((s) =>
+        s.topics.flatMap((t) => t.subTopics.map((st) => st.id))
+      );
+    }
+  } else {
+    // Guest preview defaults all sub-topics to selected
+    checkedSubTopicIds = subjects.flatMap((s) =>
+      s.topics.flatMap((t) => t.subTopics.map((st) => st.id))
+    );
   }
 
   return (
@@ -59,7 +82,7 @@ export default function SkillsPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-slate-400 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-slate-500 dark:text-slate-400 sm:px-6 lg:px-8">
           Loading Skill Checklist...
         </div>
       }

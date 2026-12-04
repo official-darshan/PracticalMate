@@ -39,6 +39,11 @@ function roundOneDecimal(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+function deriveVerificationId(userId: string): string {
+  const cleaned = userId.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  return `PM-${cleaned.slice(-8).padStart(8, "0")}`;
+}
+
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) {
@@ -192,6 +197,8 @@ export async function GET() {
       email: user.email,
     },
     subject: subjectName,
+    verificationId: deriveVerificationId(user.id),
+    issuedAt: new Date().toISOString(),
     stats: {
       totalProblemsSolved,
       totalSubmissions: submissionCount,

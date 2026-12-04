@@ -12,8 +12,8 @@ import {
   ArrowRight,
   Loader2,
   AlertCircle,
-  Code2,
 } from "lucide-react";
+import Logo from "@/components/Logo";
 
 interface AuthFormProps {
   mode: "login" | "register";
@@ -72,7 +72,30 @@ export default function AuthForm({ mode }: AuthFormProps) {
         return;
       }
 
-      router.push(isRegister ? "/skills" : "/");
+      if (isRegister) {
+        router.push("/onboarding");
+        router.refresh();
+        return;
+      }
+
+      const returnedUser = data?.user;
+      let needsOnboarding =
+        !returnedUser?.profileCompleted || !returnedUser?.skillsCompleted;
+
+      if (typeof returnedUser?.profileCompleted !== "boolean") {
+        try {
+          const profileRes = await fetch("/api/profile");
+          if (profileRes.ok) {
+            const profileData = await profileRes.json();
+            const u = profileData?.user;
+            needsOnboarding = !u?.profileCompleted || !u?.skillsCompleted;
+          }
+        } catch {
+          needsOnboarding = false;
+        }
+      }
+
+      router.push(needsOnboarding ? "/onboarding" : "/");
       router.refresh();
     } catch {
       setError("Network error. Please check your connection and try again.");
@@ -83,16 +106,16 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md flex-col justify-center px-4 py-12">
-      <div className="glass-card rounded-2xl p-7 sm:p-8">
+      <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-8 dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl">
         {/* Header */}
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 text-white shadow-lg shadow-indigo-500/25">
-            <Code2 className="h-6 w-6" />
+          <div className="mb-4 flex justify-center">
+            <Logo showWordmark={false} size="lg" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             {isRegister ? "Create your account" : "Welcome back"}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-400">
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
             {isRegister
               ? "Start tracking your Python skills and daily coding practice."
               : "Sign in to continue your daily coding streak."}
@@ -103,9 +126,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
         {error && (
           <div
             role="alert"
-            className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-3 text-sm text-rose-200"
+            className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500 dark:text-rose-400" />
             <span>{error}</span>
           </div>
         )}
@@ -116,7 +139,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
             <div>
               <label
                 htmlFor="name"
-                className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300"
               >
                 Full Name
               </label>
@@ -131,7 +154,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Alex Rivera"
-                  className="w-full rounded-xl border border-white/10 bg-slate-900/70 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-slate-500 transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder-slate-400 transition-colors focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-slate-900/70 dark:text-white dark:placeholder-slate-500 dark:focus:border-indigo-400 dark:focus:bg-slate-900"
                 />
               </div>
             </div>
@@ -140,7 +163,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           <div>
             <label
               htmlFor="email"
-              className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300"
             >
               Email Address
             </label>
@@ -155,7 +178,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-xl border border-white/10 bg-slate-900/70 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-slate-500 transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder-slate-400 transition-colors focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-slate-900/70 dark:text-white dark:placeholder-slate-500 dark:focus:border-indigo-400 dark:focus:bg-slate-900"
               />
             </div>
           </div>
@@ -163,7 +186,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           <div>
             <label
               htmlFor="password"
-              className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-300"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300"
             >
               Password
             </label>
@@ -178,13 +201,13 @@ export default function AuthForm({ mode }: AuthFormProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="w-full rounded-xl border border-white/10 bg-slate-900/70 py-2.5 pl-10 pr-10 text-sm text-white placeholder-slate-500 transition-colors focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder-slate-400 transition-colors focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-slate-900/70 dark:text-white dark:placeholder-slate-500 dark:focus:border-indigo-400 dark:focus:bg-slate-900"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 focus:outline-none"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none dark:hover:text-slate-200"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -198,7 +221,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition-all hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 transition-all hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? (
               <>
@@ -217,11 +240,11 @@ export default function AuthForm({ mode }: AuthFormProps) {
         </form>
 
         {/* Footer switch */}
-        <p className="mt-6 text-center text-sm text-slate-400">
+        <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
           {isRegister ? "Already have an account?" : "New to PraticalMate?"}{" "}
           <Link
             href={isRegister ? "/login" : "/register"}
-            className="font-medium text-cyan-300 transition-colors hover:text-cyan-200"
+            className="font-semibold text-indigo-600 transition-colors hover:text-indigo-500 dark:text-cyan-300 dark:hover:text-cyan-200"
           >
             {isRegister ? "Sign in" : "Create one"}
           </Link>

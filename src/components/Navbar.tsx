@@ -116,7 +116,9 @@ export default function Navbar({ initialUser }: NavbarProps) {
             {user ? (
               <Link
                 href="/profile"
-                className="flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 sm:px-3 shadow-2xs transition-colors hover:border-indigo-300 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20"
+                aria-label={user.name}
+                title={user.name}
+                className="flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white p-1.5 sm:px-3 sm:py-1.5 shadow-2xs transition-colors hover:border-indigo-300 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20"
               >
                 {user.avatarUrl && failedAvatarUrl !== user.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -131,7 +133,7 @@ export default function Navbar({ initialUser }: NavbarProps) {
                     {user.name.charAt(0).toUpperCase()}
                   </span>
                 )}
-                <span className="max-w-[110px] sm:max-w-[140px] truncate text-sm font-medium text-slate-700 dark:text-slate-200">
+                <span className="hidden sm:inline sm:max-w-[140px] truncate text-sm font-medium text-slate-700 dark:text-slate-200">
                   {user.name}
                 </span>
               </Link>

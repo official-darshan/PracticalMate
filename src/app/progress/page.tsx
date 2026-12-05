@@ -177,7 +177,7 @@ export default function CourseProgressPage() {
           {/* Top 3 Stat Cards */}
           <div className="grid gap-4 sm:grid-cols-3">
             {/* Streak */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl">
+            <div className="card-3d card-3d-interactive rounded-2xl p-6">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Practice Streak
@@ -198,7 +198,7 @@ export default function CourseProgressPage() {
             </div>
 
             {/* Skill Mastery % */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl">
+            <div className="card-3d card-3d-interactive rounded-2xl p-6">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {data.subjectName} Mastery
@@ -217,7 +217,7 @@ export default function CourseProgressPage() {
             </div>
 
             {/* Total Points */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl">
+            <div className="card-3d card-3d-interactive rounded-2xl p-6">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Total Points
@@ -237,7 +237,7 @@ export default function CourseProgressPage() {
           </div>
 
           {/* Recent Activity & Milestones */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl">
+          <div className="card-3d rounded-2xl p-6">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-white">

@@ -258,7 +258,7 @@ export default function SkillCardView() {
             type="button"
             onClick={handleDownloadPdf}
             disabled={downloading}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:brightness-110 disabled:opacity-60"
+            className="btn-3d inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
           >
             {downloading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -277,7 +277,7 @@ export default function SkillCardView() {
       )}
 
       {/* Certificate Preview Card */}
-      <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/15 dark:bg-slate-950/70 dark:shadow-2xl dark:shadow-indigo-950/50 dark:backdrop-blur-2xl sm:p-8">
+      <div className="card-3d relative overflow-hidden rounded-3xl p-6 sm:p-8">
         {/* Subtle decorative gradient glows */}
         <div className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-indigo-500/5 blur-3xl dark:bg-indigo-500/20" />
         <div className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-cyan-500/5 blur-3xl dark:bg-cyan-500/15" />

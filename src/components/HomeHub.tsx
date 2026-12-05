@@ -358,7 +358,7 @@ export default function HomeHub({ user }: HomeHubProps) {
       {/* 3-Card Home Hub Grid */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Card 1: Today's Coding Challenge */}
-        <section className="min-w-0 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl sm:p-6">
+        <section className="card-3d card-3d-interactive min-w-0 flex flex-col justify-between rounded-2xl p-5 sm:p-6">
           <div>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -447,7 +447,7 @@ export default function HomeHub({ user }: HomeHubProps) {
           <div className="mt-6">
             <Link
               href="/practice"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 sm:w-auto"
+              className="btn-3d inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 px-5 py-3 text-sm font-semibold text-white sm:w-auto"
             >
               {daily?.latestSubmission
                 ? "View Feedback & Solution"
@@ -458,7 +458,7 @@ export default function HomeHub({ user }: HomeHubProps) {
         </section>
 
         {/* Card 2: Something New to Learn */}
-        <section className="min-w-0 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl sm:p-6">
+        <section className="card-3d card-3d-interactive min-w-0 flex flex-col justify-between rounded-2xl p-5 sm:p-6">
           <div>
             <div className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
@@ -597,7 +597,7 @@ export default function HomeHub({ user }: HomeHubProps) {
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
                   learnedJustNow
                     ? "border border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/20 dark:text-emerald-200 cursor-default"
-                    : "bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 text-white shadow-sm hover:brightness-110 disabled:opacity-60 cursor-pointer"
+                    : "btn-3d bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 text-white disabled:opacity-60 cursor-pointer"
                 }`}
               >
                 {learningSkill ? (
@@ -635,7 +635,7 @@ export default function HomeHub({ user }: HomeHubProps) {
         </section>
 
         {/* Card 3: Coding Mentor */}
-        <section className="min-w-0 flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl sm:p-6 lg:col-span-2">
+        <section className="card-3d min-w-0 flex flex-col rounded-2xl p-5 sm:p-6 lg:col-span-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">

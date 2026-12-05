@@ -341,7 +341,7 @@ export default function SkillChecklist({
                 key={subject.id}
                 type="button"
                 onClick={() => openSubject(subject)}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-white/10 dark:bg-white/5 dark:hover:border-indigo-400/50 dark:hover:bg-white/[0.07]"
+                className="card-3d card-3d-interactive group flex flex-col justify-between rounded-2xl p-6 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
                 <div>
                   <div className="flex items-center justify-between gap-3">
@@ -471,7 +471,7 @@ export default function SkillChecklist({
   return (
     <div className="space-y-6">
       {/* Subject Selector & Overall Progress Card */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 dark:border-white/10 dark:bg-white/5">
+      <section className="card-3d rounded-2xl p-6 sm:p-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">

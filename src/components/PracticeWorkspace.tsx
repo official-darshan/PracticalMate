@@ -294,7 +294,7 @@ export default function PracticeWorkspace() {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Problem Statement */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl dark:shadow-xl">
+          <div className="card-3d rounded-2xl p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${difficultyClass}`}
@@ -365,7 +365,7 @@ export default function PracticeWorkspace() {
         <div className="lg:col-span-7">
           <form
             onSubmit={handleSubmit}
-            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5 dark:backdrop-blur-xl dark:shadow-xl"
+            className="card-3d rounded-2xl p-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-white/10">
               <div className="flex items-center gap-2">

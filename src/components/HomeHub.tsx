@@ -250,6 +250,23 @@ export default function HomeHub({ user }: HomeHubProps) {
 
   useEffect(() => {
     void Promise.resolve().then(() => loadHubData());
+
+    const handleFocus = () => {
+      void loadHubData();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void loadHubData();
+      }
+    };
+
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [loadHubData]);
 
   async function askMentor(promptText: string) {
@@ -573,11 +590,19 @@ export default function HomeHub({ user }: HomeHubProps) {
               </div>
 
               {problem && (
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${difficultyBadge}`}
-                >
-                  {problem.difficulty}
-                </span>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  {daily?.latestSubmission && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Submitted · {daily.latestSubmission.totalScore} / 10
+                    </span>
+                  )}
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${difficultyBadge}`}
+                  >
+                    {problem.difficulty}
+                  </span>
+                </div>
               )}
             </div>
 
@@ -618,10 +643,10 @@ export default function HomeHub({ user }: HomeHubProps) {
                 )}
 
                 {daily?.latestSubmission && (
-                  <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                    Latest submission scored {daily.latestSubmission.totalScore}{" "}
-                    / 10
-                  </p>
+                  <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-200">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
+                    <span>Solution saved &amp; reviewed</span>
+                  </div>
                 )}
               </div>
             ) : (
@@ -636,7 +661,9 @@ export default function HomeHub({ user }: HomeHubProps) {
               href="/practice"
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-cyan-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 sm:w-auto"
             >
-              Open &amp; Solve
+              {daily?.latestSubmission
+                ? "View Feedback & Solution"
+                : "Open & Solve"}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

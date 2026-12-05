@@ -219,33 +219,6 @@ export default function SkillCardView() {
 
   if (!data) return null;
 
-  const metrics = [
-    {
-      label: "Correctness",
-      value: data.stats.averageBreakdown.correctness,
-      max: 4,
-      accent: "from-indigo-500 to-violet-500",
-    },
-    {
-      label: "Efficiency",
-      value: data.stats.averageBreakdown.efficiency,
-      max: 2,
-      accent: "from-violet-500 to-fuchsia-500",
-    },
-    {
-      label: "Readability",
-      value: data.stats.averageBreakdown.readability,
-      max: 2,
-      accent: "from-cyan-400 to-indigo-500",
-    },
-    {
-      label: "Edge Cases",
-      value: data.stats.averageBreakdown.edgeCase,
-      max: 2,
-      accent: "from-emerald-400 to-cyan-400",
-    },
-  ];
-
   const verificationId =
     data.verificationId || deriveVerificationId(data.user.id);
   const issuedDate = formatShortDate(data.issuedAt || data.lastUpdated);
@@ -396,45 +369,6 @@ export default function SkillCardView() {
               {data.stats.checklistCount} checklist · {data.stats.suggestedCount}{" "}
               newly learned
             </p>
-          </div>
-        </div>
-
-        {/* 4-Metric Average Bars */}
-        <div className="relative mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 dark:border-white/10 dark:bg-white/5">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              4-Metric Average Breakdown
-            </h3>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              Weighted 10-point rubric
-            </span>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {metrics.map((metric) => {
-              const pct = Math.min(
-                100,
-                Math.max(0, (metric.value / metric.max) * 100)
-              );
-              return (
-                <div key={metric.label} className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-600 dark:text-slate-300">
-                      {metric.label}
-                    </span>
-                    <span className="font-semibold text-slate-900 dark:text-white">
-                      {metric.value} / {metric.max}
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-                    <div
-                      className={`h-full rounded-full bg-gradient-to-r ${metric.accent} transition-all duration-500`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </div>
 

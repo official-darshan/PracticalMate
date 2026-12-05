@@ -28,11 +28,13 @@ export default function AuthForm({ mode }: AuthFormProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [duplicateEmail, setDuplicateEmail] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setDuplicateEmail(false);
 
     const trimmedEmail = email.trim();
     const trimmedName = name.trim();
@@ -69,6 +71,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
       if (!res.ok) {
         setError(data.error || "Authentication failed. Please try again.");
+        setDuplicateEmail(res.status === 409);
         return;
       }
 
@@ -129,7 +132,19 @@ export default function AuthForm({ mode }: AuthFormProps) {
             className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500 dark:text-rose-400" />
-            <span>{error}</span>
+            <div className="space-y-1">
+              <span>{error}</span>
+              {duplicateEmail && isRegister && (
+                <div>
+                  <Link
+                    href="/login"
+                    className="font-semibold underline hover:text-rose-800 dark:hover:text-rose-100"
+                  >
+                    Sign in to your existing account →
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         )}
 

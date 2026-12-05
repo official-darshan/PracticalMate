@@ -281,6 +281,59 @@ function serializeProblem(problem: {
   };
 }
 
+function serializeLatestSubmission(
+  latest: {
+    id: string;
+    problemId: string;
+    code: string;
+    fileName: string | null;
+    totalScore: number;
+    correctnessScore: number;
+    efficiencyScore: number;
+    readabilityScore: number;
+    edgeCaseScore: number;
+    revisionNotes: string;
+    suggestedSubTopicId: string | null;
+    suggestedSummary: string | null;
+    createdAt: Date;
+    suggestedSubTopic: {
+      name: string;
+      exampleCode: string | null;
+      commonMistakes: string | null;
+      bestPractices: string | null;
+      difficulty: string;
+      topic: { name: string };
+    } | null;
+  } | null,
+  learnedIdSet: Set<string>
+) {
+  if (!latest) return null;
+  return {
+    id: latest.id,
+    problemId: latest.problemId,
+    code: latest.code,
+    fileName: latest.fileName,
+    totalScore: latest.totalScore,
+    correctnessScore: latest.correctnessScore,
+    efficiencyScore: latest.efficiencyScore,
+    readabilityScore: latest.readabilityScore,
+    edgeCaseScore: latest.edgeCaseScore,
+    revisionNotes: latest.revisionNotes,
+    suggestedSubTopicId: latest.suggestedSubTopicId,
+    suggestedSubTopicName: latest.suggestedSubTopic?.name ?? null,
+    suggestedTopicName: latest.suggestedSubTopic?.topic.name ?? null,
+    suggestedSummary: latest.suggestedSummary,
+    suggestedExampleCode: latest.suggestedSubTopic?.exampleCode ?? null,
+    suggestedCommonMistakes: latest.suggestedSubTopic?.commonMistakes ?? null,
+    suggestedBestPractices: latest.suggestedSubTopic?.bestPractices ?? null,
+    suggestedDifficulty: latest.suggestedSubTopic?.difficulty ?? null,
+    alreadyLearned: latest.suggestedSubTopicId
+      ? learnedIdSet.has(latest.suggestedSubTopicId)
+      : false,
+    createdAt: latest.createdAt.toISOString(),
+  };
+}
+
 async function createDailyProblem(
   userId: string,
   subjectId: string,
@@ -436,37 +489,7 @@ export async function GET() {
         isDemoMode: !isGeminiConfigured(),
         learnedCount: userSkills.length,
         problem: serializeProblem(existingProblem),
-        latestSubmission: latest
-          ? {
-              id: latest.id,
-              problemId: latest.problemId,
-              code: latest.code,
-              fileName: latest.fileName,
-              totalScore: latest.totalScore,
-              correctnessScore: latest.correctnessScore,
-              efficiencyScore: latest.efficiencyScore,
-              readabilityScore: latest.readabilityScore,
-              edgeCaseScore: latest.edgeCaseScore,
-              revisionNotes: latest.revisionNotes,
-              suggestedSubTopicId: latest.suggestedSubTopicId,
-              suggestedSubTopicName: latest.suggestedSubTopic?.name ?? null,
-              suggestedTopicName:
-                latest.suggestedSubTopic?.topic.name ?? null,
-              suggestedSummary: latest.suggestedSummary,
-              suggestedExampleCode:
-                latest.suggestedSubTopic?.exampleCode ?? null,
-              suggestedCommonMistakes:
-                latest.suggestedSubTopic?.commonMistakes ?? null,
-              suggestedBestPractices:
-                latest.suggestedSubTopic?.bestPractices ?? null,
-              suggestedDifficulty:
-                latest.suggestedSubTopic?.difficulty ?? null,
-              alreadyLearned: latest.suggestedSubTopicId
-                ? learnedIdSet.has(latest.suggestedSubTopicId)
-                : false,
-              createdAt: latest.createdAt.toISOString(),
-            }
-          : null,
+        latestSubmission: serializeLatestSubmission(latest, learnedIdSet),
       });
     }
 
@@ -538,6 +561,40 @@ export async function POST() {
     }
 
     const dateKey = getTodayDateKey();
+    const existingProblem = await prisma.practiceProblem.findFirst({
+      where: {
+        userId: user.id,
+        subjectId: python.id,
+        dateKey,
+      },
+      orderBy: { createdAt: "desc" },
+      include: {
+        submissions: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          include: {
+            suggestedSubTopic: {
+              include: { topic: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (existingProblem) {
+      const latest = existingProblem.submissions[0] ?? null;
+      const learnedIdSet = new Set(userSkills.map((s) => s.subTopicId));
+
+      return NextResponse.json({
+        needsSkills: false,
+        alreadyGeneratedToday: true,
+        isDemoMode: !isGeminiConfigured(),
+        learnedCount: userSkills.length,
+        problem: serializeProblem(existingProblem),
+        latestSubmission: serializeLatestSubmission(latest, learnedIdSet),
+      });
+    }
+
     const learnedNames = userSkills.map((s) => s.subTopic.name);
     const knowledgeContext = buildKnowledgeContext(userSkills);
     const { problem, isDemoMode } = await createDailyProblem(

@@ -60,7 +60,6 @@ export default function PracticeWorkspace() {
   const [isDragging, setIsDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [generatingNew, setGeneratingNew] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -133,32 +132,6 @@ export default function PracticeWorkspace() {
       cancelled = true;
     };
   }, [applyDailyData]);
-
-  async function handleGenerateBonus() {
-    if (generatingNew) return;
-    setGeneratingNew(true);
-    setSubmitError(null);
-    setError(null);
-    try {
-      const res = await fetch("/api/practice/daily", { method: "POST" });
-      const data = (await res.json()) as DailyResponse;
-      if (!res.ok) {
-        throw new Error(data.error || "Could not generate a new problem.");
-      }
-      setIsDemoMode(Boolean(data.isDemoMode));
-      setLearnedCount(data.learnedCount ?? learnedCount);
-      setProblem(data.problem ?? null);
-      setSubmission(null);
-      setCode("");
-      setSelectedFile(null);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to generate new problem."
-      );
-    } finally {
-      setGeneratingNew(false);
-    }
-  }
 
   function handleFilePick(file: File | null) {
     if (!file) return;
@@ -312,19 +285,9 @@ export default function PracticeWorkspace() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleGenerateBonus}
-          disabled={generatingNew}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer"
-        >
-          {generatingNew ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <RefreshCw className="h-3.5 w-3.5 text-indigo-600 dark:text-cyan-300" />
-          )}
-          Try Another Problem
-        </button>
+        <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+          1 new challenge every 24h
+        </span>
       </div>
 
       {/* Main 2-Column Workspace */}

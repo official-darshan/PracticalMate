@@ -6,10 +6,13 @@ import {
   ArrowLeft,
   Award,
   BookOpen,
+  Check,
   ChevronDown,
   ChevronUp,
   Clock,
   Code2,
+  Copy,
+  Download,
   Loader2,
   Lock,
   Sparkles,
@@ -74,6 +77,10 @@ export default function HistoryPage() {
     averageScore: 0,
   });
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [codeVisibleIds, setCodeVisibleIds] = useState<Record<string, boolean>>(
+    {}
+  );
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -110,6 +117,39 @@ export default function HistoryPage() {
 
   function toggleExpand(id: string) {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  function toggleCodeVisible(id: string) {
+    setCodeVisibleIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  async function handleCopyCode(id: string, code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedId(id);
+      setTimeout(() => {
+        setCopiedId((current) => (current === id ? null : current));
+      }, 2000);
+    } catch {
+      // Clipboard API may be unavailable in some contexts
+    }
+  }
+
+  function handleDownloadCode(fileName: string, code: string) {
+    const safeName = fileName?.trim()
+      ? fileName.endsWith(".py")
+        ? fileName
+        : `${fileName}.py`
+      : "solution.py";
+    const blob = new Blob([code], { type: "text/x-python;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = safeName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -366,20 +406,74 @@ export default function HistoryPage() {
                             </div>
 
                             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-slate-950/70">
-                              <div className="mb-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                                <span className="inline-flex items-center gap-1.5 font-mono">
-                                  <Code2 className="h-3.5 w-3.5 text-indigo-600 dark:text-cyan-300" />
-                                  {sub.fileName}
-                                </span>
-                                {sub.suggestedSubTopicName && (
-                                  <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-indigo-700 dark:border-indigo-400/25 dark:bg-indigo-500/15 dark:text-indigo-200">
-                                    Suggested: {sub.suggestedSubTopicName}
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                                  <span className="inline-flex items-center gap-1.5 font-mono text-slate-700 dark:text-slate-200">
+                                    <Code2 className="h-3.5 w-3.5 text-indigo-600 dark:text-cyan-300" />
+                                    {sub.fileName}
                                   </span>
-                                )}
+                                  {sub.suggestedSubTopicName && (
+                                    <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-indigo-700 dark:border-indigo-400/25 dark:bg-indigo-500/15 dark:text-indigo-200">
+                                      Suggested: {sub.suggestedSubTopicName}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleCodeVisible(item.id)}
+                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
+                                  >
+                                    <Code2 className="h-3.5 w-3.5 text-indigo-600 dark:text-cyan-300" />
+                                    {codeVisibleIds[item.id]
+                                      ? "Hide Submitted Code"
+                                      : "View Submitted Code"}
+                                    {codeVisibleIds[item.id] ? (
+                                      <ChevronUp className="h-3.5 w-3.5" />
+                                    ) : (
+                                      <ChevronDown className="h-3.5 w-3.5" />
+                                    )}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCopyCode(item.id, sub.code)
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
+                                  >
+                                    {copiedId === item.id ? (
+                                      <>
+                                        <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                        Copied
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="h-3.5 w-3.5" />
+                                        Copy
+                                      </>
+                                    )}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleDownloadCode(sub.fileName, sub.code)
+                                    }
+                                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-cyan-400/25 dark:bg-cyan-500/15 dark:text-cyan-200 dark:hover:bg-cyan-500/25"
+                                  >
+                                    <Download className="h-3.5 w-3.5" />
+                                    Download .py
+                                  </button>
+                                </div>
                               </div>
-                              <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-slate-800 dark:text-slate-200">
-                                {sub.code}
-                              </pre>
+
+                              {codeVisibleIds[item.id] && (
+                                <pre className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white p-3.5 font-mono text-xs leading-relaxed text-slate-800 dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-200">
+                                  {sub.code}
+                                </pre>
+                              )}
                             </div>
                           </>
                         )}

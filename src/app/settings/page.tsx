@@ -14,8 +14,32 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 import { t, type Language } from "@/lib/i18n";
+
+const WHATS_NEW_ITEMS = [
+  {
+    badge: "Design",
+    title: "Light & Dark Modes",
+    desc: "Pick crisp Light mode or easy-on-the-eyes Dark mode anytime in Settings.",
+  },
+  {
+    badge: "Language",
+    title: "English & हिन्दी Support",
+    desc: "Switch between English and Hindi across your hub, progress, and profile.",
+  },
+  {
+    badge: "Certificate",
+    title: "Signed PDF Skill Card",
+    desc: "Download your Python Skill Card with an official PraticalMate signature.",
+  },
+  {
+    badge: "Mentor",
+    title: "Your Coding Mentor",
+    desc: "Ask quick Python questions right from your Home Hub whenever you need a hand.",
+  },
+];
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -242,6 +266,44 @@ export default function SettingsPage() {
         </div>
         <ArrowRight className="h-4 w-4 text-slate-400" />
       </Link>
+
+      {/* What's New */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 sm:p-6">
+        <div className="mb-4 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+            <Sparkles className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              What&apos;s New
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Fresh updates to make your practice smoother
+            </p>
+          </div>
+        </div>
+
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {WHATS_NEW_ITEMS.map((item) => (
+            <li
+              key={item.title}
+              className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-slate-950/40"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
+                  {item.badge}
+                </span>
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {item.title}
+                </p>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                {item.desc}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {/* Auth Action */}
       {isAuthenticated !== null && (

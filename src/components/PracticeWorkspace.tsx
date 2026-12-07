@@ -321,42 +321,96 @@ export default function PracticeWorkspace() {
               </div>
             )}
 
-            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 font-sans space-y-3 dark:border-white/10 dark:bg-slate-950/60 dark:text-slate-200">
-              {problem.prompt
-                .replace(/`([^`]+)`/g, "$1")
-                .split(/\n{2,}/)
-                .map((block, idx) => {
-                  const lines = block.split("\n").filter((l) => l.trim().length > 0);
-                  if (lines.length === 0) return null;
-                  const headingMatch = lines[0].match(
-                    /^(Problem Statement|Story \/ Goal|Goal|What to keep in mind|What your code should do|Requirements|Rules \/ Constraints|Examples?|Constraints):$/i
-                  );
-                  if (headingMatch) {
+            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 font-sans space-y-4 dark:border-white/10 dark:bg-slate-950/60 dark:text-slate-200">
+              {(() => {
+                const normalized = problem.prompt
+                  .replace(/`([^`]+)`/g, "$1")
+                  .replace(
+                    /\s*(Problem Statement:|How to Solve:|Story \/ Goal:|Goal:|What to keep in mind:|What your code should do:|Requirements:|Rules \/ Constraints:|Examples?:|Example \d+:|Constraints:)/gi,
+                    "\n\n$1\n"
+                  )
+                  .replace(/\s+(-\s+)/g, "\n- ")
+                  .replace(/\s+(Input:|Output:|Explanation:)/gi, "\n$1")
+                  .trim();
+
+                const renderInlineBold = (text: string) => {
+                  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+                  return parts.map((part, i) => {
+                    if (part.startsWith("**") && part.endsWith("**")) {
+                      return (
+                        <strong
+                          key={i}
+                          className="font-semibold text-slate-900 dark:text-white"
+                        >
+                          {part.slice(2, -2)}
+                        </strong>
+                      );
+                    }
+                    return <span key={i}>{part}</span>;
+                  });
+                };
+
+                return normalized
+                  .split(/\n{2,}/)
+                  .map((block, idx) => {
+                    const lines = block
+                      .split("\n")
+                      .map((l) => l.trim())
+                      .filter((l) => l.length > 0);
+                    if (lines.length === 0) return null;
+
+                    const headingMatch = lines[0].match(
+                      /^(Problem Statement|How to Solve|Story \/ Goal|Goal|What to keep in mind|What your code should do|Requirements|Rules \/ Constraints|Examples?|Example \d+|Constraints):$/i
+                    );
+
+                    const bodyLines = headingMatch ? lines.slice(1) : lines;
+
                     return (
-                      <div key={idx} className="space-y-1.5">
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-cyan-300">
-                          {headingMatch[1]}
-                        </h4>
-                        <div className="space-y-1 text-slate-700 dark:text-slate-200">
-                          {lines.slice(1).map((line, lineIdx) => (
-                            <p key={lineIdx} className="leading-relaxed">
-                              {line}
-                            </p>
-                          ))}
+                      <div key={idx} className="space-y-2">
+                        {headingMatch && (
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-cyan-300">
+                            {headingMatch[1]}
+                          </h4>
+                        )}
+                        <div className="space-y-1.5">
+                          {bodyLines.map((line, lineIdx) => {
+                            if (line.startsWith("- ")) {
+                              return (
+                                <div
+                                  key={lineIdx}
+                                  className="flex items-start gap-2 pl-1"
+                                >
+                                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500 dark:bg-cyan-400" />
+                                  <p className="leading-relaxed">
+                                    {renderInlineBold(line.slice(2))}
+                                  </p>
+                                </div>
+                              );
+                            }
+                            const ioMatch = line.match(
+                              /^(Input|Output|Explanation):\s*(.*)$/i
+                            );
+                            if (ioMatch) {
+                              return (
+                                <p key={lineIdx} className="leading-relaxed">
+                                  <strong className="font-semibold text-slate-900 dark:text-white">
+                                    {ioMatch[1]}:
+                                  </strong>{" "}
+                                  {renderInlineBold(ioMatch[2])}
+                                </p>
+                              );
+                            }
+                            return (
+                              <p key={lineIdx} className="leading-relaxed">
+                                {renderInlineBold(line)}
+                              </p>
+                            );
+                          })}
                         </div>
                       </div>
                     );
-                  }
-                  return (
-                    <div key={idx} className="space-y-1">
-                      {lines.map((line, lineIdx) => (
-                        <p key={lineIdx} className="leading-relaxed">
-                          {line}
-                        </p>
-                      ))}
-                    </div>
-                  );
-                })}
+                  });
+              })()}
             </div>
           </div>
         </div>
